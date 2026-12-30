@@ -1,68 +1,295 @@
-# TrustLens
+# 🛡️ TrustLens
+### Understand What You Can Trust.
 
-**TrustLens — Understand what you can trust.**
+**TrustLens** is a full-stack, AI-powered digital trust investigation platform that helps users identify suspicious content, detect potential scams, and understand the evidence behind digital threats.
 
-A full-stack, evidence-aware digital trust investigation platform for checking suspicious messages, URLs, images, documents, and online claims.
+From phishing messages and malicious URLs to suspicious documents and misleading online claims, TrustLens brings multiple investigation capabilities together in one platform.
 
-## Key Features
+> **Don't just trust it. Verify it with TrustLens.**
 
-- **Secure authentication**: JWT stored in `httpOnly` + `SameSite=Lax` cookies (`bcryptjs` password hashing, Zod validation, protected user-scoped routes).
-- **Multi-modal investigation engine**:
-  - **Text checks**: urgency, OTP/credential requests, remote-access apps, payment/fee cues, threats, impersonation language, and contact/payment entity extraction.
-  - **URL checks & SSRF guard**: syntax, HTTP/HTTPS check, IP literals, punycode/homoglyphs, typosquatting signals, unusual TLDs, DNS-pinned safe metadata probing, redirect revalidation (max 3), 5s timeout, 64 KB cap.
-  - **File checks**: PNG, JPG, JPEG, WEBP, PDF, TXT (max 8 MB) validated by magic bytes in memory with SHA-256 fingerprinting (never written to disk or executed).
-  - **Server-side Gemini AI**: structured contextual analysis via `@google/genai` validated with Zod; falls back honestly to `heuristics_only` when unavailable.
-- **Evidence-first reports**: separates **Risk Level** from **Assessment Confidence**, and labels every item as **Observed Fact**, **External Evidence**, or **AI Inference**.
-- **Evidence / Source Trail**: interactive claim ↔ supporting/contradicting evidence navigator and explicit unknowns.
-- **Interactive Trust Graph**: zero-dependency SVG node-link graph connecting submissions, domains, claims, signals, entities, and probed sources with node selection, highlighting, filters, labels toggle, zoom, and pan.
-- **Trust Receipts**: frozen, printable point-in-time snapshots. **Private by default**; public share links use unguessable tokens and redact user PII, raw message excerpts, filenames, query strings, emails, phone numbers, and long digit codes.
-- **Investigation History**: MongoDB-backed search, type/risk filtering, sorting, and delete confirmations.
-- **Recovery & Safety Guide**: 6 situation-specific checklists including India financial cyber fraud reporting (**1930** helpline & **cybercrime.gov.in**).
+---
 
-## Tech Stack
+## ✨ Features
 
-- **Frontend**: React 18, Vite 6, React Router 7, Tailwind CSS v4, Lucide icons
-- **Backend**: Node.js, Express 4, Mongoose 8, Multer (memory storage), `@google/genai`, Zod, `bcryptjs`, `jsonwebtoken`
-- **Database**: MongoDB
+### 🔍 1. Multi-Modal Investigation
+Investigate different types of suspicious digital content from one platform.
 
-## Environment Variables (`server/.env`)
+- **Message Analysis:** Detects urgency, impersonation, OTP requests, credential theft, payment demands and suspicious language.
+- **URL Analysis:** Checks suspicious links for phishing indicators, typosquatting, unusual domains and potential security risks.
+- **Image Analysis:** Investigates uploaded images and screenshots for suspicious content.
+- **Document Analysis:** Checks supported documents and files for potential warning signs.
+- **Claim Verification:** Examines online claims and identifies information that requires further verification.
 
-Copy `server/.env.example` to `server/.env` and configure:
+### 📡 2. Threat Radar
+An interactive radar visualisation that displays threats identified through investigations.
 
-- `PORT=5000`
-- `NODE_ENV=development`
-- `CLIENT_URL=http://localhost:5173`
-- `MONGODB_URI=mongodb://127.0.0.1:27017/trustlens`
-- `JWT_SECRET=` (minimum 16 characters, keep private)
-- `GEMINI_API_KEY=` (optional — if omitted, reports run in `heuristics_only` mode)
-- `GEMINI_MODEL=gemini-3.5-flash-lite`
+- Animated scanning radar.
+- Visual threat signals based on risk levels.
+- Clickable signals for exploring investigation details.
 
-Never commit `.env` or expose API keys to the frontend.
+### 📊 3. Risk Pulse
+A visual overview of investigation risk trends.
 
-## Run Locally
+- Displays Safe, Caution and High-Risk results.
+- Tracks risk patterns over time.
+- Helps users understand their overall investigation activity.
 
-```powershell
-# 1. Install dependencies (first time only)
-cd C:\Users\DELL\OneDrive\Desktop\trust_issues\server
+### 🚨 4. Scam of the Day
+A daily scam-awareness feature that helps users recognise common scam techniques.
+
+- Realistic scam examples.
+- Highlighted suspicious phrases.
+- Important warning signs.
+- Practical safety recommendations.
+
+### 🎯 5. Can You Spot the Scam?
+An interactive awareness game where users identify suspicious phrases in sample messages, test their scam-detection skills and learn to recognise fraud.
+
+### 🗺️ 6. Recent Threat Map
+An interactive geographical view for exploring reported digital threats across regions, wherever reliable location information is available.
+
+### 📄 7. Investigation Reports
+Every investigation produces a structured report with:
+
+- Final investigation verdict.
+- Risk level and assessment confidence.
+- Identified warning signs.
+- Explanation of suspicious indicators.
+- Recommended safety actions.
+
+### 🔗 8. Evidence Trail
+An interactive visual journey explaining how an investigation reaches its conclusion.
+
+**Submitted Content → Claims → Evidence → Verification → Conclusion**
+
+Users can explore supporting and contradicting evidence and understand how individual findings contribute to the final assessment.
+
+### 🕸️ 9. Interactive Trust Graph
+A visual node-link graph that explores relationships between submissions, domains, claims, signals, entities and probed sources.
+
+- Interactive node selection.
+- Connected relationship highlighting.
+- Zoom and pan.
+- Filters and labels toggle.
+
+### 🧾 10. Trust Receipts
+Generates frozen, printable records of investigation results.
+
+- Unique receipt identifiers.
+- Private-by-default receipts.
+- Shareable public links.
+- Sensitive information redaction.
+
+### 🕘 11. Investigation History
+Keeps previous investigations organised and accessible.
+
+- Search past investigations.
+- Filter by investigation type and risk.
+- Sort investigation records.
+- Reopen previous reports.
+- Delete investigations with confirmation.
+
+### 🛡️ 12. Recovery & Safety Guide
+Provides practical guidance for responding to digital scams and security incidents.
+
+Includes situation-specific recovery checklists and Indian cybercrime reporting resources, including:
+
+- Cyber fraud helpline: **1930**
+- Official reporting portal: https://cybercrime.gov.in/
+
+---
+
+## 🧰 Technology Stack
+
+| Layer | Technologies |
+|---|---|
+| Frontend | React 18, Vite 6 |
+| Routing | React Router 7 |
+| Styling | Tailwind CSS v4 |
+| Icons | Lucide |
+| Backend | Node.js, Express 4 |
+| Database | MongoDB, Mongoose 8 |
+| AI Integration | Google Gemini API |
+| Authentication | JWT, bcryptjs |
+| Validation | Zod |
+| File Handling | Multer (memory storage) |
+
+---
+
+## 🏗️ Project Architecture
+
+```text
+TrustLens/
+│
+├── client/
+│   ├── public/
+│   ├── src/
+│   │   ├── components/
+│   │   ├── pages/
+│   │   ├── assets/
+│   │   └── ...
+│   ├── package.json
+│   └── package-lock.json
+│
+├── server/
+│   ├── src/
+│   │   ├── controllers/
+│   │   ├── middleware/
+│   │   ├── models/
+│   │   ├── routes/
+│   │   └── ...
+│   ├── .env.example
+│   ├── package.json
+│   └── package-lock.json
+│
+├── .gitignore
+└── README.md
+```
+
+---
+
+## ⚙️ Installation & Setup
+
+### Prerequisites
+
+Make sure you have installed:
+
+- Node.js and npm
+- MongoDB
+- Git
+- Google Gemini API key (optional)
+
+### 1. Clone the Repository
+
+```bash
+git clone <YOUR_REPOSITORY_URL>
+cd TrustLens
+```
+
+### 2. Install Backend Dependencies
+
+```bash
+cd server
 npm install
-cd C:\Users\DELL\OneDrive\Desktop\trust_issues\client
-npm install
+```
 
-# 2. Terminal 1 — Start backend API (http://localhost:5000)
-cd C:\Users\DELL\OneDrive\Desktop\trust_issues\server
-npm run dev
+### 3. Configure Environment Variables
 
-# 3. Terminal 2 — Start frontend (http://localhost:5173)
-cd C:\Users\DELL\OneDrive\Desktop\trust_issues\client
+Create a `.env` file inside the `server` directory.
+
+Copy the example configuration:
+
+```bash
+cp .env.example .env
+```
+
+For Windows, you can also copy the file manually.
+
+Configure the following variables:
+
+```env
+PORT=5000
+NODE_ENV=development
+CLIENT_URL=http://localhost:5173
+
+MONGODB_URI=mongodb://127.0.0.1:27017/trustlens
+
+JWT_SECRET=your_secure_secret
+GEMINI_API_KEY=your_gemini_api_key
+GEMINI_MODEL=gemini-3.5-flash-lite
+```
+
+**Important:** Keep your `.env` file private. Never upload API keys or secrets to GitHub.
+
+### 4. Start the Backend
+
+From the `server` directory:
+
+```bash
 npm run dev
 ```
 
-Health check: `GET http://localhost:5000/api/health`
+Backend API:
 
-## Current Limitations
+`http://localhost:5000`
 
-- WHOIS/RDAP domain age lookups and third-party threat-intelligence blocklists are not integrated.
-- Deep image manipulation forensics (ELA, EXIF provenance, deepfake classification, reverse image search) are not integrated.
-- External fact-check APIs / live web search are not queried automatically for viral claims.
-- Confidence ratings are qualitative assessments of evidence completeness, not calibrated statistical probabilities.
-- Recovery checklist checkmarks stay local to the current browser tab.
+### 5. Install Frontend Dependencies
+
+Open a second terminal:
+
+```bash
+cd client
+npm install
+```
+
+### 6. Start the Frontend
+
+```bash
+npm run dev
+```
+
+Open the URL displayed by Vite, usually:
+
+`http://localhost:5173`
+
+### 7. Health Check
+
+Verify that the backend is running:
+
+```http
+GET http://localhost:5000/api/health
+```
+
+---
+
+## 🔐 Security & Privacy
+
+TrustLens follows security-conscious investigation practices:
+
+- JWT authentication using `httpOnly` and `SameSite=Lax` cookies.
+- Password hashing using bcryptjs.
+- Zod-based input validation.
+- Protected, user-scoped investigation routes.
+- SSRF protection for URL investigations.
+- DNS-pinned metadata probing and redirect revalidation.
+- In-memory file processing with file-type validation.
+- SHA-256 file fingerprinting.
+- Public Trust Receipt redaction to protect sensitive information.
+
+---
+
+## ⚠️ Current Limitations
+
+TrustLens is designed to support evidence-aware investigations, but some capabilities are outside the current implementation:
+
+- WHOIS/RDAP domain-age lookups and third-party threat-intelligence blocklists are not integrated.
+- Deep image forensics, including ELA, EXIF provenance, deepfake classification and reverse image search, are not integrated.
+- External fact-checking APIs and automatic live web searches are not integrated.
+- Assessment confidence is qualitative and is not a calibrated statistical probability.
+
+When Gemini is unavailable, the investigation engine can fall back to heuristic-based analysis and identify the analysis mode accordingly.
+
+---
+
+## 🚀 Future Improvements
+
+- Advanced voice scam investigation and audio analysis.
+- Integration with external threat-intelligence databases.
+- Reverse image search and advanced media forensics.
+- Automated verification through trusted fact-checking sources.
+- Expanded threat intelligence and relationship discovery.
+
+---
+
+## 🎯 Our Mission
+
+Online scams and digital misinformation are becoming increasingly difficult to recognise.
+
+TrustLens aims to make digital verification more accessible by bringing threat detection, evidence exploration and safety guidance into one unified platform.
+
+**Understand the threat. Explore the evidence. Make informed decisions.**
+
+---
+
+### 🛡️ TrustLens
+**Understand What You Can Trust.**
