@@ -97,6 +97,42 @@ Includes situation-specific recovery checklists and Indian cybercrime reporting 
 - Cyber fraud helpline: **1930**
 - Official reporting portal: https://cybercrime.gov.in/
 
+-------
+
+## AI Integration & AI-Assisted Development
+
+TrustLens uses AI both as a core part of its investigation engine and as a development assistant throughout the project lifecycle.
+
+### 1. AI Inside TrustLens
+
+**Google Gemini API (`@google/genai`)** powers the AI-driven investigation capabilities.
+
+- **Content Understanding:** Analyses suspicious messages and extracted content to understand context and identify potential scam patterns.
+- **Scam Detection:** Identifies indicators such as urgency, impersonation, OTP requests, payment demands and suspicious statements.
+- **Claim Analysis:** Helps break down claims and generate insights about their credibility.
+- **Risk Assessment:** Assists in evaluating suspicious signals and generating structured investigation findings.
+- **AI Explanations:** Generates understandable explanations and actionable safety recommendations.
+- **Structured Output:** Zod validates AI-generated responses before they are used in investigation reports.
+
+TrustLens combines Gemini's contextual understanding with rule-based detection and security checks. When Gemini is unavailable, the application can fall back to rule-based analysis.
+
+### 2. AI-Assisted Project Development
+
+AI tools supported the development process from initial planning to final refinement.
+
+| Development Stage | AI Contribution |
+|---|---|
+| Ideation & Planning | Brainstorming features, project direction and architecture. |
+| UI/UX Design | Exploring layouts, visual concepts and user interactions. |
+| Frontend Development | Assistance with React components, styling and interface implementation. |
+| Backend Development | Assistance with API logic, database operations and authentication. |
+| Debugging | Identifying errors, troubleshooting and refining implementation. |
+| Documentation | Preparing README content and technical explanations. |
+
+**Development Tools:** ChatGPT and Antigravity.
+
+AI-assisted tools helped accelerate development, while the team made technical decisions, integrated the components and tested the final application.
+
 ---
 
 ## 🧰 Technology Stack
