@@ -1,0 +1,237 @@
+@import "tailwindcss";
+
+@theme {
+  /* Neutrals — editorial warm off-white canvas (ThreatSnaps-inspired) */
+  --color-canvas: #F7F7F5;
+  --color-surface: #FFFFFF;
+  --color-surface-subtle: #F1F2EF;
+  --color-surface-muted: #E9ECEA;
+
+  /* Ink & borders */
+  --color-ink: #0F172A;
+  --color-ink-secondary: #334155;
+  --color-ink-muted: #64748B;
+  --color-ink-subtle: #94A3B8;
+  --color-border: #E2E6E4;
+  --color-border-strong: #CBD3CF;
+
+  /* Primary brand accent — calm deep teal (Phishbowl-inspired, restrained) */
+  --color-brand: #0F766E;
+  --color-brand-hover: #115E59;
+  --color-brand-strong: #134E4A;
+  --color-brand-soft: #ECFDF8;
+  --color-brand-border: #99F6E4;
+
+  /* Semantic risk levels (used strictly for status/risk signals) */
+  --color-risk-low: #15803D;
+  --color-risk-low-bg: #F0FDF4;
+  --color-risk-low-border: #BBF7D0;
+
+  --color-risk-moderate: #B45309;
+  --color-risk-moderate-bg: #FFFBEB;
+  --color-risk-moderate-border: #FDE68A;
+
+  --color-risk-high: #B91C1C;
+  --color-risk-high-bg: #FEF2F2;
+  --color-risk-high-border: #FECACA;
+
+  --color-risk-critical: #881337;
+  --color-risk-critical-bg: #FFF1F2;
+  --color-risk-critical-border: #FECDD3;
+
+  /* Evidence origin & telemetry accent (Scamy-inspired crisp slate/blue) */
+  --color-evidence: #1D4ED8;
+  --color-evidence-bg: #EFF6FF;
+  --color-evidence-border: #BFDBFE;
+
+  --color-inference: #6D28D9;
+  --color-inference-bg: #F5F3FF;
+  --color-inference-border: #DDD6FE;
+
+  /* Typography */
+  --font-display: "Instrument Serif", Georgia, Cambria, serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Elevation — crisp, restrained, minimal glow */
+  --shadow-card: 0 1px 2px 0 rgb(15 23 42 / 0.04);
+  --shadow-panel: 0 4px 16px -4px rgb(15 23 42 / 0.07), 0 1px 3px 0 rgb(15 23 42 / 0.04);
+  --shadow-focus: 0 0 0 3px rgb(15 118 110 / 0.18);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    min-height: 100vh;
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+  }
+
+  button:not(:disabled),
+  a[href] {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+}
+
+/* Subtle architectural grid wash for hero/preview areas */
+.bg-subtle-mesh {
+  background-image:
+    radial-gradient(ellipse 70% 50% at 15% 0%, rgb(15 118 110 / 0.06), transparent 65%),
+    radial-gradient(ellipse 60% 45% at 90% 10%, rgb(29 78 216 / 0.045), transparent 60%);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes tl-scan {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(300%); }
+}
+
+@keyframes tl-reveal {
+  0% { opacity: 0; transform: translateY(8px) scale(0.985); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.animate-tl-scan {
+  animation: tl-scan 1.6s ease-in-out infinite;
+}
+
+.animate-tl-reveal {
+  animation: tl-reveal 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes tl-radar-sweep {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes tl-radar-ping {
+  0% { transform: scale(0.9); opacity: 0.78; }
+  70% { transform: scale(2.2); opacity: 0; }
+  100% { transform: scale(2.2); opacity: 0; }
+}
+
+@keyframes tl-radar-aura {
+  0%, 100% { opacity: 0.55; transform: scale(0.98); }
+  50% { opacity: 0.9; transform: scale(1.03); }
+}
+
+.animate-radar-sweep {
+  animation: tl-radar-sweep 3.8s linear infinite;
+  will-change: transform;
+}
+
+.animate-radar-ping {
+  animation: tl-radar-ping 2s ease-out infinite;
+}
+
+.animate-radar-aura {
+  animation: tl-radar-aura 3.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-radar-sweep,
+  .animate-radar-ping,
+  .animate-radar-aura,
+  .animate-tl-scan,
+  .animate-vg-wave {
+    animation: none;
+  }
+}
+
+@keyframes vg-wave {
+  0%, 100% { transform: scaleY(0.42); }
+  50% { transform: scaleY(1); }
+}
+
+.animate-vg-wave {
+  animation: vg-wave 1.1s ease-in-out infinite;
+  transform-origin: center;
+}
+
+/* ================================================================
+   TrustLens 3D Cyber-Intelligence Design System (Ecosystem tokens)
+   ================================================================ */
+@keyframes tl-float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes tl-dash-flow {
+  from { stroke-dashoffset: 28; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes tl-pulse-ring {
+  0% { transform: scale(0.92); opacity: 0.65; }
+  100% { transform: scale(1.65); opacity: 0; }
+}
+
+.animate-tl-float {
+  animation: tl-float 4.8s ease-in-out infinite;
+}
+
+.animate-tl-dash-flow {
+  animation: tl-dash-flow 1.8s linear infinite;
+}
+
+.animate-tl-pulse-ring {
+  animation: tl-pulse-ring 2.4s ease-out infinite;
+}
+
+.tl-spatial-void {
+  background:
+    radial-gradient(ellipse 68% 60% at 50% 42%, rgba(20, 184, 166, 0.16), transparent 62%),
+    radial-gradient(ellipse 46% 42% at 80% 18%, rgba(34, 211, 238, 0.12), transparent 60%),
+    radial-gradient(ellipse 50% 45% at 20% 85%, rgba(16, 185, 129, 0.08), transparent 62%),
+    linear-gradient(160deg, #040B12 0%, #07151D 48%, #040C14 100%);
+}
+
+.tl-spatial-grid {
+  background-image:
+    linear-gradient(to right, rgba(45, 212, 191, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(45, 212, 191, 0.08) 1px, transparent 1px);
+  background-size: 30px 30px;
+}
+
+.tl-glass-dark {
+  background: rgba(7, 19, 28, 0.78);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(94, 234, 212, 0.22);
+  box-shadow: 0 12px 32px -12px rgba(2, 8, 16, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.tl-depth-card {
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 260ms ease, border-color 220ms ease;
+  will-change: transform;
+}
+
+.tl-depth-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 30px -14px rgba(15, 23, 42, 0.18), 0 0 0 1px rgba(15, 118, 110, 0.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-tl-float,
+  .animate-tl-dash-flow,
+  .animate-tl-pulse-ring {
+    animation: none;
+  }
+  .tl-depth-card:hover {
+    transform: none;
+  }
+}
