@@ -9,6 +9,14 @@ From phishing messages and malicious URLs to suspicious documents and misleading
 
 ---
 
+### Project Presentation & Demo
+
+Explore TrustLens through our presentation and working demo.
+
+Project Demo Video : https://drive.google.com/file/d/1a1SO8gkqJXEgFAop3AxGSyEGIjBXKvH9/view?usp=drivesdk
+
+---
+
 ## ✨ Features
 
 ### 🔍 1. Multi-Modal Investigation
