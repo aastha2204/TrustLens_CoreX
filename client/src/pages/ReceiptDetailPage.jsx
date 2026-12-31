@@ -101,6 +101,11 @@ function ReceiptDocument({ receipt, isPublicView }) {
               Public snapshot
             </span>
           )}
+          {(receipt.analysisMode === "demo_sample" || receipt.isSampleData) && (
+            <span className="font-mono text-[10px] rounded-full border border-amber-300/50 bg-amber-400/15 px-2 py-0.5 text-amber-200">
+              Sample data
+            </span>
+          )}
         </div>
 
         <div className="font-mono text-[11px] text-slate-300 flex items-center gap-3">

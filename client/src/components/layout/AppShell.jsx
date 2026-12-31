@@ -195,6 +195,20 @@ export function AppShell({
         </header>
 
         <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8 max-w-6xl w-full mx-auto">
+          {user?.isDemo && (
+            <div
+              role="status"
+              className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300/80 bg-amber-50/90 px-4 py-2 text-xs text-amber-950 shadow-xs"
+            >
+              <span className="inline-flex items-center gap-2 font-medium">
+                <span className="h-2 w-2 rounded-full bg-amber-500 animate-pulse" />
+                <strong>Demo Mode</strong> — Data may not persist
+              </span>
+              <span className="text-[11px] text-amber-800">
+                Sample cases are labeled. New text &amp; URL checks run live.
+              </span>
+            </div>
+          )}
           {children}
         </main>
       </div>

@@ -213,6 +213,7 @@ export function InvestigationReportPage() {
   const sources = investigation.sources || [];
   const unknowns = investigation.unknowns || [];
   const isLiveAi = investigation.analysisMode === "live";
+  const isSample = investigation.analysisMode === "demo_sample" || Boolean(investigation.isSampleData);
 
   const verdict = deriveVerdict(
     investigation.riskLevel,
@@ -278,8 +279,8 @@ export function InvestigationReportPage() {
         {/* Tabs & Mode */}
         <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
           <InvestigationTabs id={id} />
-          <Badge variant={isLiveAi ? "brand" : "moderate"} dot mono size="xs">
-            {isLiveAi ? "AI + Checks" : "Checks Only"}
+          <Badge variant={isSample ? "moderate" : isLiveAi ? "brand" : "moderate"} dot mono size="xs">
+            {isSample ? "Sample Data" : isLiveAi ? "AI + Checks" : "Checks Only"}
           </Badge>
         </div>
 

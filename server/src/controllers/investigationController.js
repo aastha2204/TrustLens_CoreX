@@ -1,8 +1,16 @@
 import mongoose from "mongoose";
 import { Investigation } from "../models/Investigation.js";
+import { isDemoMode } from "../config/db.js";
+import {
+  createDemoInvestigation,
+  deleteDemoInvestigation,
+  getDemoInvestigation,
+  listDemoInvestigations,
+} from "../services/demoStore.js";
 import { isAudioMimeType, validateAndInspectFile } from "../services/mediaChecks.js";
 import {
   createInitialStages,
+  runDemoInvestigationPipeline,
   runInvestigationPipeline,
 } from "../services/investigationRunner.js";
 
@@ -41,7 +49,7 @@ function buildTitle({ type, text, url, claim, file }) {
 function serializeInvestigation(doc) {
   const obj = typeof doc.toObject === "function" ? doc.toObject() : doc;
   return {
-    id: obj._id.toString(),
+    id: obj.id || obj._id.toString(),
     title: obj.title,
     type: obj.type,
     status: obj.status,
@@ -68,6 +76,7 @@ function serializeInvestigation(doc) {
     completedAt: obj.completedAt,
     createdAt: obj.createdAt,
     updatedAt: obj.updatedAt,
+    isSampleData: Boolean(obj.isSampleData),
   };
 }
 
@@ -128,8 +137,7 @@ export async function createInvestigation(req, res, next) {
     const resolvedType = detectType(requestedType, { text, url, claim, file });
     const title = buildTitle({ type: resolvedType, text, url, claim, file });
 
-    const doc = await Investigation.create({
-      userId: req.user._id,
+    const basePayload = {
       title,
       type: resolvedType,
       status: "analyzing",
@@ -160,6 +168,22 @@ export async function createInvestigation(req, res, next) {
         resolvedType === "voice"
           ? { language, detectedLanguage: null, transcriptionMode: "none", transcriptionNote: null, transcript: [] }
           : undefined,
+    };
+
+    if (isDemoMode()) {
+      const demoDoc = createDemoInvestigation(basePayload);
+      // Run synchronously in Demo Mode so Vercel serverless returns completed real Gemini/heuristic results
+      await runDemoInvestigationPipeline(demoDoc, file);
+      return res.status(201).json({
+        ok: true,
+        demoMode: true,
+        investigation: serializeInvestigation(demoDoc),
+      });
+    }
+
+    const doc = await Investigation.create({
+      userId: req.user._id,
+      ...basePayload,
     });
 
     // Execute real multi-stage pipeline asynchronously (stages update MongoDB live)
@@ -178,11 +202,25 @@ export async function createInvestigation(req, res, next) {
 
 export async function listInvestigations(req, res, next) {
   try {
-    const query = { userId: req.user._id };
     const typeFilter = String(req.query.type || "").toLowerCase();
     const riskFilter = String(req.query.risk || "").toLowerCase();
     const search = String(req.query.q || "").trim();
     const sortKey = String(req.query.sort || "newest").toLowerCase();
+
+    if (isDemoMode()) {
+      return res.status(200).json({
+        ok: true,
+        demoMode: true,
+        investigations: listDemoInvestigations({
+          type: typeFilter,
+          risk: riskFilter,
+          q: search,
+          sort: sortKey,
+        }),
+      });
+    }
+
+    const query = { userId: req.user._id };
 
     if (["message", "url", "image", "document", "claim", "voice"].includes(typeFilter)) {
       query.type = typeFilter;
@@ -237,6 +275,18 @@ export async function listInvestigations(req, res, next) {
 export async function getInvestigationById(req, res, next) {
   try {
     const { id } = req.params;
+    if (isDemoMode()) {
+      const demoDoc = getDemoInvestigation(id);
+      if (!demoDoc) {
+        return res.status(404).json({ ok: false, error: "Investigation not found." });
+      }
+      return res.status(200).json({
+        ok: true,
+        demoMode: true,
+        investigation: serializeInvestigation(demoDoc),
+      });
+    }
+
     if (!mongoose.isValidObjectId(id)) {
       return res.status(400).json({ ok: false, error: "Invalid investigation ID." });
     }
@@ -258,6 +308,14 @@ export async function getInvestigationById(req, res, next) {
 export async function deleteInvestigation(req, res, next) {
   try {
     const { id } = req.params;
+    if (isDemoMode()) {
+      const ok = deleteDemoInvestigation(id);
+      if (!ok) {
+        return res.status(404).json({ ok: false, error: "Investigation not found." });
+      }
+      return res.status(200).json({ ok: true, demoMode: true, message: "Investigation deleted." });
+    }
+
     if (!mongoose.isValidObjectId(id)) {
       return res.status(400).json({ ok: false, error: "Invalid investigation ID." });
     }

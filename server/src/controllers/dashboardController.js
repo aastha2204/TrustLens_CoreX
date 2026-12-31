@@ -1,9 +1,15 @@
 import { Investigation } from "../models/Investigation.js";
 import { TrustReceipt } from "../models/TrustReceipt.js";
+import { isDemoMode } from "../config/db.js";
+import { getDemoDashboardSummary } from "../services/demoStore.js";
 
 
 export async function getDashboardSummary(req, res, next) {
   try {
+    if (isDemoMode()) {
+      return res.status(200).json(getDemoDashboardSummary());
+    }
+
     const userId = req.user._id;
 
     const [total, suspicious, unverified, receiptCount, recent, timelineRaw, recentReceipts] =

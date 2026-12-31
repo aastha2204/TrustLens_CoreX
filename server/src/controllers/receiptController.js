@@ -2,6 +2,16 @@ import crypto from "node:crypto";
 import mongoose from "mongoose";
 import { Investigation } from "../models/Investigation.js";
 import { TrustReceipt } from "../models/TrustReceipt.js";
+import { isDemoMode } from "../config/db.js";
+import {
+  createDemoReceiptFromInvestigation,
+  deleteDemoReceipt,
+  getDemoInvestigation,
+  getDemoPublicReceiptByToken,
+  getDemoReceipt,
+  listDemoReceipts,
+  updateDemoReceiptSharing,
+} from "../services/demoStore.js";
 
 function buildSnapshotFromInvestigation(inv) {
   const rawText = inv.submission?.text || "";
@@ -38,6 +48,21 @@ function buildSnapshotFromInvestigation(inv) {
 export async function createReceipt(req, res, next) {
   try {
     const { investigationId } = req.body || {};
+    if (isDemoMode()) {
+      const demoInv = getDemoInvestigation(String(investigationId || ""));
+      if (!demoInv) {
+        return res.status(404).json({ ok: false, error: "Investigation not found." });
+      }
+      if (demoInv.status !== "completed") {
+        return res.status(400).json({
+          ok: false,
+          error: "Only completed investigations can be saved as a Trust Receipt.",
+        });
+      }
+      const receipt = createDemoReceiptFromInvestigation(demoInv);
+      return res.status(201).json({ ok: true, demoMode: true, receipt });
+    }
+
     if (!mongoose.isValidObjectId(investigationId)) {
       return res.status(400).json({ ok: false, error: "Valid investigationId is required." });
     }
@@ -82,6 +107,14 @@ export async function createReceipt(req, res, next) {
 
 export async function listReceipts(req, res, next) {
   try {
+    if (isDemoMode()) {
+      return res.status(200).json({
+        ok: true,
+        demoMode: true,
+        receipts: listDemoReceipts(),
+      });
+    }
+
     const items = await TrustReceipt.find({ userId: req.user._id })
       .sort({ createdAt: -1 })
       .limit(100);
@@ -98,6 +131,14 @@ export async function listReceipts(req, res, next) {
 export async function getReceiptById(req, res, next) {
   try {
     const { id } = req.params;
+    if (isDemoMode()) {
+      const demoReceipt = getDemoReceipt(id);
+      if (!demoReceipt) {
+        return res.status(404).json({ ok: false, error: "Trust Receipt not found." });
+      }
+      return res.status(200).json({ ok: true, demoMode: true, receipt: demoReceipt });
+    }
+
     if (!mongoose.isValidObjectId(id)) {
       return res.status(400).json({ ok: false, error: "Invalid receipt ID." });
     }
@@ -119,6 +160,17 @@ export async function getReceiptById(req, res, next) {
 export async function updateReceiptSharing(req, res, next) {
   try {
     const { id } = req.params;
+    if (isDemoMode()) {
+      const updated = updateDemoReceiptSharing(id, {
+        isPublic: req.body?.isPublic,
+        rotateToken: req.body?.rotateToken,
+      });
+      if (!updated) {
+        return res.status(404).json({ ok: false, error: "Trust Receipt not found." });
+      }
+      return res.status(200).json({ ok: true, demoMode: true, receipt: updated });
+    }
+
     if (!mongoose.isValidObjectId(id)) {
       return res.status(400).json({ ok: false, error: "Invalid receipt ID." });
     }
@@ -148,6 +200,14 @@ export async function updateReceiptSharing(req, res, next) {
 export async function deleteReceipt(req, res, next) {
   try {
     const { id } = req.params;
+    if (isDemoMode()) {
+      const ok = deleteDemoReceipt(id);
+      if (!ok) {
+        return res.status(404).json({ ok: false, error: "Trust Receipt not found." });
+      }
+      return res.status(200).json({ ok: true, demoMode: true, message: "Trust Receipt deleted." });
+    }
+
     if (!mongoose.isValidObjectId(id)) {
       return res.status(400).json({ ok: false, error: "Invalid receipt ID." });
     }
@@ -175,6 +235,17 @@ export async function getPublicReceiptByToken(req, res, next) {
     const { token } = req.params;
     if (!token || typeof token !== "string" || token.length < 16 || token.length > 128) {
       return res.status(404).json({ ok: false, error: "Shared receipt not found." });
+    }
+
+    if (isDemoMode()) {
+      const demoPublic = getDemoPublicReceiptByToken(token);
+      if (!demoPublic) {
+        return res.status(404).json({
+          ok: false,
+          error: "Shared Trust Receipt not found or sharing has been disabled.",
+        });
+      }
+      return res.status(200).json({ ok: true, demoMode: true, receipt: demoPublic });
     }
 
     const receipt = await TrustReceipt.findOne({ shareToken: token, isPublic: true });

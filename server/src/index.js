@@ -4,8 +4,10 @@ import cookieParser from "cookie-parser";
 import { env } from "./config/env.js";
 import {
   connectDatabase,
+  ensureDatabaseReady,
   getDatabaseStatus,
   closeDatabase,
+  isDemoMode,
 } from "./config/db.js";
 import { notFoundHandler, errorHandler } from "./middleware/errorHandler.js";
 import authRoutes from "./routes/authRoutes.js";
@@ -16,11 +18,19 @@ import { MAX_UPLOAD_BYTES } from "./services/mediaChecks.js";
 
 const app = express();
 
+function isAllowedOrigin(origin) {
+  if (!origin) return true;
+  if (env.clientOrigins.includes(origin)) return true;
+  if (env.allowVercelPreviews && /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin)) {
+    return true;
+  }
+  return false;
+}
+
 app.use(
   cors({
     origin(origin, callback) {
-      // Allow same-origin / curl / health probes with no Origin header
-      if (!origin || env.clientOrigins.includes(origin)) {
+      if (isAllowedOrigin(origin)) {
         return callback(null, true);
       }
       return callback(new Error(`Origin not allowed by CORS: ${origin}`));
@@ -33,12 +43,31 @@ app.use(express.json({ limit: "2mb" }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
+// Ensure MongoDB or automatic Demo Mode is ready on every request (critical for Vercel serverless)
+app.use(async (_req, _res, next) => {
+  await ensureDatabaseReady();
+  next();
+});
+
+app.get("/", (_req, res) => {
+  const database = getDatabaseStatus();
+  res.status(200).json({
+    ok: true,
+    service: "trustlens-api",
+    demoMode: isDemoMode(),
+    health: "/api/health",
+    database: database.status,
+  });
+});
+
 app.get("/api/health", (_req, res) => {
   const database = getDatabaseStatus();
-  res.status(database.connected ? 200 : 503).json({
-    ok: database.connected,
+  const demoMode = isDemoMode();
+  res.status(database.connected || demoMode ? 200 : 503).json({
+    ok: database.connected || demoMode,
     service: "trustlens-api",
     environment: env.nodeEnv,
+    demoMode,
     timestamp: new Date().toISOString(),
     database,
     integrations: {
@@ -64,14 +93,17 @@ async function start() {
   const dbResult = await connectDatabase();
   if (!dbResult.connected) {
     console.warn(
-      "[server] Starting HTTP server in degraded mode (database disconnected). Check MONGODB_URI and local MongoDB service."
+      "[server] MongoDB unavailable — running in Demo Mode with temporary in-memory storage."
     );
   }
 
   server = app.listen(env.port, () => {
     console.log(`[server] TrustLens API listening on http://localhost:${env.port}`);
     console.log(
-      `[server] Gemini API key: ${env.hasGeminiKey ? "configured" : "not set (add GEMINI_API_KEY to server/.env)"}`
+      `[server] Mode: ${isDemoMode() ? "DEMO MODE (in-memory)" : "LOCAL MONGODB"}`
+    );
+    console.log(
+      `[server] Gemini API key: ${env.hasGeminiKey ? "configured" : "not set (add GEMINI_API_KEY)"}`
     );
   });
 }
@@ -89,7 +121,11 @@ async function shutdown(signal) {
   }
 }
 
-process.on("SIGINT", () => shutdown("SIGINT"));
-process.on("SIGTERM", () => shutdown("SIGTERM"));
+// Only bind a listening port outside Vercel serverless runtime
+if (!process.env.VERCEL) {
+  process.on("SIGINT", () => shutdown("SIGINT"));
+  process.on("SIGTERM", () => shutdown("SIGTERM"));
+  start();
+}
 
-start();
+export default app;

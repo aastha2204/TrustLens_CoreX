@@ -1,6 +1,8 @@
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { User } from "../models/User.js";
+import { isDemoMode } from "../config/db.js";
+import { DEMO_USER } from "../services/demoStore.js";
 import {
   AUTH_COOKIE_NAME,
   signAuthToken,
@@ -79,6 +81,13 @@ function formatZodError(error) {
 }
 
 export async function register(req, res, next) {
+  if (isDemoMode()) {
+    return res.status(503).json({
+      ok: false,
+      demoMode: true,
+      error: "Account registration is disabled in Demo Mode. Explore the dashboard directly without signing up.",
+    });
+  }
   try {
     const parsed = registerSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -126,6 +135,13 @@ export async function register(req, res, next) {
 }
 
 export async function login(req, res, next) {
+  if (isDemoMode()) {
+    return res.status(503).json({
+      ok: false,
+      demoMode: true,
+      error: "Sign-in is disabled in Demo Mode. Open the dashboard directly to explore TrustLens.",
+    });
+  }
   try {
     const parsed = loginSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -173,11 +189,20 @@ export function logout(_req, res) {
 export function getMe(req, res) {
   return res.status(200).json({
     ok: true,
-    user: req.user.toSafeJSON(),
+    demoMode: Boolean(req.isDemoMode || isDemoMode()),
+    user: req.user.toSafeJSON ? req.user.toSafeJSON() : DEMO_USER,
   });
 }
 
 export async function updateProfile(req, res, next) {
+  if (isDemoMode()) {
+    return res.status(200).json({
+      ok: true,
+      demoMode: true,
+      user: DEMO_USER,
+      message: "Demo Mode active — profile changes are not persisted without MongoDB.",
+    });
+  }
   try {
     const parsed = updateProfileSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -221,6 +246,13 @@ export async function updateProfile(req, res, next) {
 }
 
 export async function changePassword(req, res, next) {
+  if (isDemoMode()) {
+    return res.status(503).json({
+      ok: false,
+      demoMode: true,
+      error: "Password changes are unavailable in Demo Mode.",
+    });
+  }
   try {
     const parsed = changePasswordSchema.safeParse(req.body);
     if (!parsed.success) {

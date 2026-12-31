@@ -13,6 +13,8 @@ export const env = {
   isProduction: process.env.NODE_ENV === "production",
   clientOrigins,
   mongodbUri: process.env.MONGODB_URI || "",
+  demoModeForced: String(process.env.DEMO_MODE || "").toLowerCase() === "true",
+  allowVercelPreviews: String(process.env.ALLOW_VERCEL_PREVIEWS || "true").toLowerCase() !== "false",
   jwtSecret: process.env.JWT_SECRET || "",
   geminiApiKey: process.env.GEMINI_API_KEY || "",
   geminiModel: process.env.GEMINI_MODEL || "gemini-3.5-flash-lite",

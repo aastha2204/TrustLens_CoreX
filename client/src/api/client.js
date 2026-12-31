@@ -1,3 +1,12 @@
+const RAW_API_BASE = (import.meta.env.VITE_API_URL || "").trim();
+export const API_BASE_URL = RAW_API_BASE.replace(/\/+$/, "");
+
+export function apiUrl(path) {
+  if (/^https?:\/\//i.test(path)) return path;
+  const normalized = path.startsWith("/") ? path : `/${path}`;
+  return API_BASE_URL ? `${API_BASE_URL}${normalized}` : normalized;
+}
+
 export class ApiError extends Error {
   constructor(message, { status = 0, fieldErrors = null, data = null } = {}) {
     super(message);
@@ -26,10 +35,12 @@ export async function apiRequest(path, options = {}) {
 
   let response;
   try {
-    response = await fetch(path, init);
+    response = await fetch(apiUrl(path), init);
   } catch {
     throw new ApiError(
-      "Could not reach the TrustLens server. Ensure the backend is running on port 5000.",
+      API_BASE_URL
+        ? `Could not reach the TrustLens API at ${API_BASE_URL}.`
+        : "Could not reach the TrustLens server. Ensure the backend is running on port 5000.",
       { status: 0 }
     );
   }

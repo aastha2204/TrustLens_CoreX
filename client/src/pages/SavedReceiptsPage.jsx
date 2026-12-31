@@ -168,10 +168,17 @@ export function SavedReceiptsPage() {
                 <Card padding="md" className="flex flex-col justify-between gap-4 h-full">
                   <div className="space-y-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <Badge variant={risk.variant} size="xs" dot>
-                        {risk.label}
-                        {receipt.riskScore !== null ? ` · ${receipt.riskScore}` : ""}
-                      </Badge>
+                      <div className="flex items-center gap-1.5">
+                        <Badge variant={risk.variant} size="xs" dot>
+                          {risk.label}
+                          {receipt.riskScore !== null ? ` · ${receipt.riskScore}` : ""}
+                        </Badge>
+                        {(receipt.analysisMode === "demo_sample" || receipt.isSampleData) && (
+                          <Badge variant="outline" size="xs" mono>
+                            Sample
+                          </Badge>
+                        )}
+                      </div>
                       <button
                         type="button"
                         onClick={() => handleTogglePublic(receipt)}

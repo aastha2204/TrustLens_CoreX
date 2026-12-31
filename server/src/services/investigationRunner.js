@@ -152,6 +152,58 @@ export async function runInvestigationPipeline(investigationId, uploadedFile = n
     const doc = await Investigation.findById(investigationId);
     if (!doc) return;
 
+    await executeInvestigationCore({
+      doc,
+      uploadedFile,
+      startedAt,
+      setStage: (key, status, detail) => setStage(investigationId, key, status, detail),
+      saveDoc: () => doc.save(),
+    });
+  } catch (err) {
+    console.error("[investigationRunner] Pipeline failed:", err);
+    await Investigation.updateOne(
+      { _id: investigationId },
+      {
+        $set: {
+          status: "failed",
+          analysisWarning: `Investigation pipeline failed: ${err.message}`,
+          durationMs: Date.now() - startedAt,
+        },
+      }
+    );
+  }
+}
+
+export async function runDemoInvestigationPipeline(doc, uploadedFile = null) {
+  const startedAt = Date.now();
+  try {
+    await executeInvestigationCore({
+      doc,
+      uploadedFile,
+      startedAt,
+      setStage: async (key, status, detail) => {
+        const s = doc.pipelineStages.find((p) => p.key === key);
+        if (s) {
+          s.status = status;
+          s.detail = detail;
+          s.updatedAt = new Date().toISOString();
+        }
+      },
+      saveDoc: async () => {
+        doc.updatedAt = new Date().toISOString();
+      },
+    });
+  } catch (err) {
+    console.error("[investigationRunner] Demo pipeline failed:", err);
+    doc.status = "failed";
+    doc.analysisWarning = `Investigation pipeline failed: ${err.message}`;
+    doc.durationMs = Date.now() - startedAt;
+    doc.updatedAt = new Date().toISOString();
+  }
+  return doc;
+}
+
+async function executeInvestigationCore({ doc, uploadedFile, startedAt, setStage: markStage, saveDoc }) {
     const unknowns = [];
     const findings = [];
     const sources = [];
@@ -161,7 +213,7 @@ export async function runInvestigationPipeline(investigationId, uploadedFile = n
     let mediaResult = { provided: false };
     let fileText = "";
     if (uploadedFile) {
-      await setStage(investigationId, "media", "running", "Verifying magic bytes & computing SHA-256...");
+      await markStage("media", "running", "Verifying magic bytes & computing SHA-256...");
       mediaResult = validateAndInspectFile(uploadedFile);
       if (mediaResult.valid) {
         fileText = mediaResult.extractedText || "";
@@ -169,23 +221,22 @@ export async function runInvestigationPipeline(investigationId, uploadedFile = n
         unknowns.push(...mediaResult.unknowns);
         totalHeuristicScore += mediaResult.riskDelta;
         doc.submission.file = mediaResult.fileInfo;
-        await setStage(
-          investigationId,
+        await markStage(
           "media",
           "completed",
           `Verified ${mediaResult.fileInfo.mimeType} · SHA-256 recorded`
         );
       } else {
-        await setStage(investigationId, "media", "failed", mediaResult.error || "Invalid file");
+        await markStage("media", "failed", mediaResult.error || "Invalid file");
       }
     } else {
-      await setStage(investigationId, "media", "skipped", "No file attached");
+      await markStage("media", "skipped", "No file attached");
     }
 
     // Stage 2b: Speech-to-text transcription for VoiceGuard submissions
     let transcriptText = "";
     if (doc.type === "voice" && uploadedFile && mediaResult.valid) {
-      await setStage(investigationId, "speech", "running", "Transcribing spoken conversation...");
+      await markStage("speech", "running", "Transcribing spoken conversation...");
       const speech = await transcribeAndInspectAudio({
         fileBuffer: uploadedFile.buffer,
         mimeType: uploadedFile.mimetype,
@@ -201,7 +252,6 @@ export async function runInvestigationPipeline(investigationId, uploadedFile = n
           transcriptionNote: null,
           transcript: speech.segments,
         };
-        // Persist transcript tactic signals as findings so Report & Evidence Trail stay aligned
         const tacticLabel = {
           otp_pin: "OTP or PIN request",
           urgent_payment: "Urgent payment demand",
@@ -233,8 +283,7 @@ export async function runInvestigationPipeline(investigationId, uploadedFile = n
             totalHeuristicScore +=
               s.tactic === "otp_pin" || s.tactic === "urgent_payment" ? 24 : 14;
           });
-        await setStage(
-          investigationId,
+        await markStage(
           "speech",
           "completed",
           `Transcribed ${speech.segments.length} segment(s) (${speech.detectedLanguage || "detected"})`
@@ -248,8 +297,7 @@ export async function runInvestigationPipeline(investigationId, uploadedFile = n
           transcript: [],
         };
         unknowns.push(speech.reason || "Speech transcription could not be completed.");
-        await setStage(
-          investigationId,
+        await markStage(
           "speech",
           "skipped",
           speech.reason || "Transcription unavailable"
@@ -273,18 +321,17 @@ export async function runInvestigationPipeline(investigationId, uploadedFile = n
     };
 
     if (combinedText) {
-      await setStage(investigationId, "text", "running", "Scanning text signals & extracting entities...");
+      await markStage("text", "running", "Scanning text signals & extracting entities...");
       textResult = analyzeText(combinedText);
       findings.push(...textResult.findings);
       totalHeuristicScore += textResult.riskDelta;
-      await setStage(
-        investigationId,
+      await markStage(
         "text",
         "completed",
         `${textResult.triggeredSignals.length} signal(s), ${textResult.entities.urls.length} link(s) found`
       );
     } else {
-      await setStage(investigationId, "text", "skipped", "No text provided");
+      await markStage("text", "skipped", "No text provided");
     }
 
     // Stage 4: URL Checks + SSRF-safe probe
@@ -295,8 +342,7 @@ export async function runInvestigationPipeline(investigationId, uploadedFile = n
 
     let urlResult = { checkedCount: 0, riskDelta: 0, findings: [], sources: [], unknowns: [], urls: [] };
     if (allUrls.length > 0) {
-      await setStage(
-        investigationId,
+      await markStage(
         "url",
         "running",
         `Inspecting ${Math.min(allUrls.length, 5)} URL(s) with SSRF guard...`
@@ -307,20 +353,19 @@ export async function runInvestigationPipeline(investigationId, uploadedFile = n
       unknowns.push(...urlResult.unknowns);
       totalHeuristicScore += urlResult.riskDelta;
       const probedCount = urlResult.sources.length;
-      await setStage(
-        investigationId,
+      await markStage(
         "url",
         "completed",
         `Checked ${urlResult.checkedCount} URL(s) · ${probedCount} safe metadata probe(s) succeeded`
       );
     } else {
-      await setStage(investigationId, "url", "skipped", "No URLs submitted or found in text");
+      await markStage("url", "skipped", "No URLs submitted or found in text");
     }
 
     totalHeuristicScore = Math.min(95, totalHeuristicScore);
 
     // Stage 5: Gemini Contextual Analysis
-    await setStage(investigationId, "ai", "running", "Checking Gemini API configuration...");
+    await markStage("ai", "running", "Checking Gemini API configuration...");
     const aiResult = await runGeminiAnalysis({
       type: doc.type,
       submission: {
@@ -348,15 +393,13 @@ export async function runInvestigationPipeline(investigationId, uploadedFile = n
     });
 
     if (aiResult.available && aiResult.data) {
-      await setStage(
-        investigationId,
+      await markStage(
         "ai",
         "completed",
         `Structured contextual review via ${aiResult.model}`
       );
     } else {
-      await setStage(
-        investigationId,
+      await markStage(
         "ai",
         "skipped",
         aiResult.reason || "Gemini unavailable — heuristics only"
@@ -364,7 +407,7 @@ export async function runInvestigationPipeline(investigationId, uploadedFile = n
     }
 
     // Stage 6: Synthesis
-    await setStage(investigationId, "synthesis", "running", "Merging evidence & saving report...");
+    await markStage("synthesis", "running", "Merging evidence & saving report...");
 
     const aiFindings = (aiResult.data?.findings || []).map((f, idx) => ({
       id: `ai-${idx + 1}`,
@@ -406,7 +449,6 @@ export async function runInvestigationPipeline(investigationId, uploadedFile = n
       aiResult.data?.riskLevel || null
     );
 
-    // Honest Assessment Confidence (qualitative, never a fake probability)
     let confidenceLevel = "insufficient";
     let confidenceRationale = "";
     if (aiResult.available && aiResult.data) {
@@ -503,18 +545,5 @@ export async function runInvestigationPipeline(investigationId, uploadedFile = n
       synthStage.updatedAt = new Date();
     }
 
-    await doc.save();
-  } catch (err) {
-    console.error("[investigationRunner] Pipeline failed:", err);
-    await Investigation.updateOne(
-      { _id: investigationId },
-      {
-        $set: {
-          status: "failed",
-          analysisWarning: `Investigation pipeline failed: ${err.message}`,
-          durationMs: Date.now() - startedAt,
-        },
-      }
-    );
-  }
+    await saveDoc();
 }

@@ -67,7 +67,7 @@ const WHY_ITEMS = [
 ];
 
 export function LandingPage() {
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, demoMode } = useAuth();
   const [demoKey, setDemoKey] = useState("sms");
   const demo = DEMOS[demoKey];
 
@@ -93,16 +93,21 @@ export function LandingPage() {
                 </p>
 
                 <div className="flex flex-wrap items-center gap-3 pt-1">
-                  <Link to={isAuthenticated ? "/investigate" : "/register"}>
+                  <Link to={demoMode ? "/dashboard" : isAuthenticated ? "/investigate" : "/register"}>
                     <Button
                       variant="ink"
                       size="lg"
                       pill
                       rightIcon={<ArrowRight className="h-4 w-4" />}
                     >
-                      Start Investigation
+                      {demoMode ? "Explore Live Demo" : "Start Investigation"}
                     </Button>
                   </Link>
+                  {demoMode && (
+                    <Badge variant="moderate" dot mono size="xs">
+                      Demo Mode — Data may not persist
+                    </Badge>
+                  )}
                 </div>
               </div>
 

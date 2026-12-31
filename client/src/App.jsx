@@ -30,6 +30,7 @@ import {
 } from "./components/ui/index.js";
 import { PublicNavbar, AppShell } from "./components/layout/index.js";
 import { AuthProvider, useAuth } from "./context/AuthContext.jsx";
+import { apiUrl } from "./api/client.js";
 import {
   ProtectedRoute,
   PublicOnlyRoute,
@@ -332,7 +333,7 @@ function DesignSystemPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/health", { credentials: "include" });
+      const res = await fetch(apiUrl("/api/health"), { credentials: "include" });
       const data = await res.json();
       setHealth(data);
     } catch {

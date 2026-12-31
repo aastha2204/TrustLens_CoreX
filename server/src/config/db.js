@@ -10,6 +10,9 @@ const READY_STATE_LABELS = {
 
 let lastError = null;
 let listenersAttached = false;
+let demoModeActive = env.demoModeForced;
+let demoModeReason = env.demoModeForced ? "DEMO_MODE=true is configured." : null;
+let initPromise = null;
 
 function attachListeners() {
   if (listenersAttached) return;
@@ -17,6 +20,8 @@ function attachListeners() {
 
   mongoose.connection.on("connected", () => {
     lastError = null;
+    demoModeActive = false;
+    demoModeReason = null;
     console.log(`[db] MongoDB connected: ${mongoose.connection.host}/${mongoose.connection.name}`);
   });
 
@@ -30,39 +35,84 @@ function attachListeners() {
   });
 }
 
+export function isDemoMode() {
+  return demoModeActive || mongoose.connection.readyState !== 1;
+}
+
+export function getDemoModeReason() {
+  return demoModeReason || lastError || "MongoDB is not connected.";
+}
+
 export async function connectDatabase() {
   attachListeners();
 
+  if (env.demoModeForced) {
+    demoModeActive = true;
+    demoModeReason = "DEMO_MODE=true is set in environment variables.";
+    console.log(`[db] Running in Demo Mode (${demoModeReason})`);
+    return { connected: false, demoMode: true, error: demoModeReason };
+  }
+
   if (!env.mongodbUri) {
-    lastError = "MONGODB_URI is not configured in server/.env";
-    console.error(`[db] ${lastError}`);
-    return { connected: false, error: lastError };
+    lastError = "MONGODB_URI is not configured — automatically using Demo Mode.";
+    demoModeActive = true;
+    demoModeReason = lastError;
+    console.warn(`[db] ${lastError}`);
+    return { connected: false, demoMode: true, error: lastError };
   }
 
   try {
     await mongoose.connect(env.mongodbUri, {
-      serverSelectionTimeoutMS: 5000,
+      serverSelectionTimeoutMS: 3500,
     });
+    demoModeActive = false;
+    demoModeReason = null;
     return {
       connected: mongoose.connection.readyState === 1,
+      demoMode: false,
       host: mongoose.connection.host,
       database: mongoose.connection.name,
     };
   } catch (err) {
     lastError = err.message;
-    console.error(`[db] Failed to connect to MongoDB: ${err.message}`);
-    return { connected: false, error: lastError };
+    demoModeActive = true;
+    demoModeReason = `MongoDB unavailable (${err.message}) — automatically using Demo Mode.`;
+    console.warn(`[db] ${demoModeReason}`);
+    return { connected: false, demoMode: true, error: lastError };
   }
+}
+
+/**
+ * Safe lazy initializer for Vercel serverless cold starts.
+ * Connects once to MongoDB if configured; falls back gracefully to Demo Mode otherwise.
+ */
+export async function ensureDatabaseReady() {
+  if (mongoose.connection.readyState === 1) {
+    demoModeActive = false;
+    return { connected: true, demoMode: false };
+  }
+  if (demoModeActive) {
+    return { connected: false, demoMode: true, error: demoModeReason };
+  }
+  if (!initPromise) {
+    initPromise = connectDatabase().finally(() => {
+      initPromise = null;
+    });
+  }
+  return initPromise;
 }
 
 export function getDatabaseStatus() {
   const readyState = mongoose.connection.readyState;
+  const connected = readyState === 1;
   return {
-    status: READY_STATE_LABELS[readyState] || "unknown",
-    connected: readyState === 1,
-    database: readyState === 1 ? mongoose.connection.name : null,
-    host: readyState === 1 ? mongoose.connection.host : null,
-    error: readyState === 1 ? null : lastError,
+    status: connected ? "connected" : demoModeActive ? "demo_mode" : READY_STATE_LABELS[readyState] || "unknown",
+    connected,
+    demoMode: !connected && demoModeActive,
+    demoReason: !connected && demoModeActive ? demoModeReason : null,
+    database: connected ? mongoose.connection.name : null,
+    host: connected ? mongoose.connection.host : null,
+    error: connected ? null : lastError,
   };
 }
 

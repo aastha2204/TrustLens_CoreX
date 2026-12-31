@@ -394,6 +394,11 @@ export function HistoryPage() {
                               {risk.label}
                               {item.riskScore !== null ? ` · ${item.riskScore}` : ""}
                             </Badge>
+                            {(item.analysisMode === "demo_sample" || item.isSampleData) && (
+                              <Badge variant="outline" size="xs" mono>
+                                Sample
+                              </Badge>
+                            )}
 
                             <div className="flex items-center gap-1 sm:opacity-60 sm:group-hover:opacity-100 transition-opacity">
                               <Link

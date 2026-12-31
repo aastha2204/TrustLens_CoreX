@@ -5,14 +5,18 @@ const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
+  const [demoMode, setDemoMode] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const refreshUser = useCallback(async () => {
     try {
       const data = await apiRequest("/api/auth/me");
+      const isDemo = Boolean(data.demoMode || data.user?.isDemo);
+      setDemoMode(isDemo);
       setUser(data.user || null);
       return data.user || null;
     } catch {
+      setDemoMode(false);
       setUser(null);
       return null;
     } finally {
@@ -69,6 +73,7 @@ export function AuthProvider({ children }) {
   const value = useMemo(
     () => ({
       user,
+      demoMode,
       loading,
       isAuthenticated: Boolean(user),
       login,
@@ -78,7 +83,7 @@ export function AuthProvider({ children }) {
       changePassword,
       refreshUser,
     }),
-    [user, loading, login, register, logout, updateProfile, changePassword, refreshUser]
+    [user, demoMode, loading, login, register, logout, updateProfile, changePassword, refreshUser]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
