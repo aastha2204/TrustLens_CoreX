@@ -17,6 +17,23 @@ Project Demo Video : https://drive.google.com/file/d/1a1SO8gkqJXEgFAop3AxGSyEGIj
 
 ---
 
+## Live Demo
+
+**Try TrustLens:** https://trust-lens-core-x.vercel.app/
+
+The application is deployed on Vercel and currently runs in **Demo Mode**, so you can explore its features without creating an account.
+
+### Demo Mode
+- No signup or login required.
+- Explore the dashboard and sample investigations.
+- Test message and URL analysis using the AI-powered detection system.
+- View investigation history and Trust Receipts.
+- Demo data may reset between sessions or server restarts.
+
+**Note:** TrustLens uses Google Gemini for AI-powered analysis. Availability depends on the configured backend integration.
+
+---
+
 ## ✨ Features
 
 ### 🔍 1. Multi-Modal Investigation
